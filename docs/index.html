@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <!-- Règles imposées au navigateur : seuls nos deux fichiers sont autorisés,
+       et toute connexion réseau ou tout envoi de formulaire est bloqué. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>scanpass : test AutoFill</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>scanpass</h1>
+    <p class="notice">Page de test. Rien n'est envoyé ni enregistré. Utilise un compte sans importance.</p>
+
+    <form id="form" method="post" autocomplete="on">
+      <label for="username">Identifiant</label>
+      <input id="username" name="username" type="text" autocomplete="username"
+             autocapitalize="none" autocorrect="off" spellcheck="false">
+
+      <label for="password">Mot de passe</label>
+      <input id="password" name="password" type="password" autocomplete="current-password">
+
+      <!-- Désactivé tant que app.js n'a pas démarré. -->
+      <button id="check" type="submit" disabled>Vérifier puis effacer</button>
+    </form>
+
+    <section id="result" aria-live="polite" hidden>
+      <h2>Résultat</h2>
+      <p id="username-result"></p>
+      <p id="password-result"></p>
+      <p>Les deux champs ont été vidés.</p>
+    </section>
+
+    <noscript><p class="notice">JavaScript est désactivé : le test ne peut pas fonctionner.</p></noscript>
+  </main>
+</body>
+</html>
