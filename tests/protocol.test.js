@@ -46,7 +46,7 @@ test("la taille du message ne révèle pas la longueur du mot de passe", async (
   const short = await seal(target, { username: "", password: "a" });
   const long = await seal(target, { username: "x".repeat(200), password: "b".repeat(500) });
   assert.equal(short.length, long.length);
-  assert.ok(short.length <= 4096, "limite de ntfy");
+  assert.equal(short.length, 1491, "taille attendue par relay/worker.js");
 });
 
 test("deux envois identiques donnent des messages différents", async () => {

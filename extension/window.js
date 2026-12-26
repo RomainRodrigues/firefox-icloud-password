@@ -77,12 +77,12 @@ async function run(params) {
   try {
     const receiver = receiveOne(session.topic, { signal: controller.signal });
     // Le QR code n'apparaît qu'une fois l'écoute active.
-    await orStop(receiver.ready.catch(() => { throw new Error("Connexion à ntfy.sh impossible."); }));
+    await orStop(receiver.ready.catch(() => { throw new Error("Connexion au relais impossible."); }));
     drawQr(`${PAGE_URL}#${session.fragment}`);
     $("qr").hidden = false;
     $("status").textContent = "Scanne ce QR code avec l'appareil photo de l'iPhone.";
 
-    const message = await orStop(receiver.message.catch(() => { throw new Error("Connexion à ntfy.sh perdue."); }));
+    const message = await orStop(receiver.message.catch(() => { throw new Error("Connexion au relais perdue."); }));
     hideQr();
     const credentials = await session.open(message).catch(() => {
       throw new Error("Message invalide : il ne vient pas de ta page iPhone. Rien n'a été rempli.");

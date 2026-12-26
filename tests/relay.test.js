@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { publish, receiveOne } from "../docs/relay.js";
+import { RELAY, publish, receiveOne } from "../docs/relay.js";
 
 const RealWebSocket = globalThis.WebSocket;
 let socket;
 
-// Faux WebSocket : le test joue le rôle de ntfy.
+// Faux WebSocket : le test joue le rôle du relais.
 class FakeWebSocket extends EventTarget {
   closed = false;
   constructor(url) {
@@ -13,8 +13,11 @@ class FakeWebSocket extends EventTarget {
     this.url = url;
     socket = this;
   }
-  send(event) {
-    this.dispatchEvent(new MessageEvent("message", { data: typeof event === "string" ? event : JSON.stringify(event) }));
+  open() {
+    this.dispatchEvent(new Event("open"));
+  }
+  deliver(data) {
+    this.dispatchEvent(new MessageEvent("message", { data }));
   }
   close() {
     if (this.closed) return;
@@ -28,18 +31,17 @@ afterEach(() => { globalThis.WebSocket = RealWebSocket; });
 
 test("reçoit un seul message puis ferme la connexion", async () => {
   const { ready, message } = receiveOne("sujet", { signal: new AbortController().signal });
-  assert.equal(socket.url, "wss://ntfy.sh/sujet/ws");
-  socket.send({ event: "open" });
+  assert.equal(socket.url, `${RELAY.replace("https", "wss")}/sujet`);
+  socket.open();
   await ready;
-  socket.send({ event: "keepalive" });
-  socket.send({ event: "message", message: "un" });
+  socket.deliver("un");
   assert.equal(socket.closed, true);
-  socket.send({ event: "message", message: "deux" });
+  socket.deliver("deux");
   assert.equal(await message, "un");
 });
 
-test("échoue proprement : annulation, coupure, réponse illisible", async () => {
-  for (const act of [(s, c) => c.abort(), (s) => s.close(), (s) => s.dispatchEvent(new Event("error")), (s) => s.send("{")]) {
+test("échoue proprement : annulation, coupure, erreur", async () => {
+  for (const act of [(s, c) => c.abort(), (s) => s.close(), (s) => s.dispatchEvent(new Event("error"))]) {
     const controller = new AbortController();
     const { ready, message } = receiveOne("sujet", { signal: controller.signal });
     act(socket, controller);
@@ -55,20 +57,25 @@ test("une session déjà annulée n'écoute pas", async () => {
   assert.equal(socket.closed, true);
 });
 
-test("l'envoi demande à ntfy de ne pas garder le message, sans cookie ni référent", async (t) => {
-  const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response("{}"));
+test("l'envoi se fait sans cookie, référent ni en-tête ajouté", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
   await publish("sujet", "chiffré");
   const [url, options] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, "https://ntfy.sh/sujet");
-  assert.deepEqual(options.headers, { Cache: "no" });
+  assert.equal(url, `${RELAY}/sujet`);
   assert.equal(options.method, "POST");
   assert.equal(options.body, "chiffré");
   assert.equal(options.credentials, "omit");
   assert.equal(options.referrerPolicy, "no-referrer");
   assert.equal(options.redirect, "error");
+  assert.equal(options.headers, undefined);
 });
 
-test("un refus du relais est une erreur", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response("", { status: 429 }));
-  await assert.rejects(publish("sujet", "chiffré"));
+test("un échec d'envoi dit pourquoi", async (t) => {
+  let answer = () => new Response(null, { status: 404 });
+  t.mock.method(globalThis, "fetch", async () => answer());
+  await assert.rejects(publish("sujet", "x"), /le PC n'attend plus/);
+  answer = () => new Response(null, { status: 500 });
+  await assert.rejects(publish("sujet", "x"), /erreur 500/);
+  answer = () => { throw new TypeError(); };
+  await assert.rejects(publish("sujet", "x"), /relais injoignable/);
 });

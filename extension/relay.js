@@ -1,37 +1,45 @@
-// Transport par ntfy. Le relais ne reçoit que des messages déjà chiffrés.
+// Transport par le relais scanpass (dossier relay/). Il ne reçoit que des
+// messages déjà chiffrés.
 
-const RELAY = "https://ntfy.sh";
+// Cette adresse figure aussi dans la CSP de docs/index.html et de
+// extension/manifest.json ; `npm test` vérifie qu'elles concordent.
+export const RELAY = "https://scanpass-relay.a-configurer.workers.dev";
 
-// Côté iPhone : envoie un message.
-// Cache: no : ntfy ne garde pas le message sur son disque.
-// À REMPLACER : depuis décembre 2026, ntfy.sh refuse (403) tout envoi fait par
-// une page web d'un autre site, quels que soient les options et le contenu.
-// https://docs.ntfy.sh/publish/#publishing-from-a-website
-export async function publish(topic, message, relay = RELAY) {
-  const response = await fetch(`${relay}/${topic}`, {
-    method: "POST",
-    headers: { Cache: "no" },
-    body: message,
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error("envoi refusé par le relais");
+const REASONS = {
+  404: "le PC n'attend plus",
+  429: "trop d'essais, attends une minute",
+};
+
+// Côté iPhone : envoie un message. Réussit seulement si le PC était à l'écoute.
+export async function publish(topic, message) {
+  let response;
+  try {
+    response = await fetch(`${RELAY}/${topic}`, {
+      method: "POST",
+      body: message,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new Error("relais injoignable");
+  }
+  if (!response.ok) throw new Error(REASONS[response.status] ?? `erreur ${response.status} du relais`);
 }
 
 // Côté PC : attend un seul message, puis ferme la connexion.
 // `ready` aboutit quand l'écoute est active. Il faut l'attendre avant d'afficher
-// le QR code, car un message envoyé trop tôt serait perdu.
-export function receiveOne(topic, { signal, relay = RELAY }) {
+// le QR code, car un message envoyé trop tôt serait refusé.
+export function receiveOne(topic, { signal }) {
   const ready = Promise.withResolvers();
   const message = Promise.withResolvers();
   // Une erreur est signalée aux deux ; l'appelant peut n'en attendre qu'une.
   ready.promise.catch(() => {});
   message.promise.catch(() => {});
 
-  const socket = new WebSocket(`${relay.replace(/^http/, "ws")}/${topic}/ws`);
+  const socket = new WebSocket(`${RELAY.replace(/^http/, "ws")}/${topic}`);
   const fail = (reason) => {
     const error = new Error(reason);
     ready.reject(error);
@@ -39,18 +47,10 @@ export function receiveOne(topic, { signal, relay = RELAY }) {
     socket.close();
   };
 
+  socket.addEventListener("open", () => ready.resolve());
   socket.addEventListener("message", ({ data }) => {
-    let event;
-    try {
-      event = JSON.parse(data);
-    } catch {
-      return fail("réponse du relais illisible");
-    }
-    if (event.event === "open") ready.resolve();
-    if (event.event === "message") {
-      message.resolve(event.message);
-      socket.close();
-    }
+    message.resolve(data);
+    socket.close();
   });
   socket.addEventListener("error", () => fail("connexion au relais impossible"));
   socket.addEventListener("close", () => fail("connexion au relais fermée"));

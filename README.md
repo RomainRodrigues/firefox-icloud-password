@@ -2,13 +2,13 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : bloqué à l'étape 3 sur 5.** L'extension fonctionne, mais depuis décembre 2026 ntfy.sh [refuse les envois faits par les pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website), donc ceux de la page iPhone. Le moyen de transport doit être remplacé : le projet n'est pas encore utilisable.
+> **État : étape 3 sur 5.** Le relais doit encore être mis en ligne et son adresse inscrite dans le code. La relecture de sécurité n'est pas faite : n'utilise que des comptes sans importance.
 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Test d'AutoFill sur l'iPhone | validé |
-| 2 | Chiffrement et relais, avec tests | chiffrement fait, relais à remplacer |
-| 3 | Extension Firefox | faite, en attente du nouveau transport |
+| 2 | Chiffrement et relais, avec tests | fait |
+| 3 | Extension Firefox | faite, à valider avec l'iPhone |
 | 4 | Relecture de sécurité et signature Mozilla | à faire |
 | 5 | Passkeys (étude séparée) | à faire |
 
@@ -22,6 +22,18 @@ Firefox 140 ou plus récent.
 
 Firefox retire l'extension à sa fermeture. L'installation permanente demande une signature Mozilla (étape 4).
 
+## Mettre le relais en ligne
+
+Il faut un compte Cloudflare gratuit et Node.js 22.19 ou plus récent. Depuis le dossier `relay/` :
+
+```bash
+npx wrangler@4.177.0 deploy
+```
+
+La commande affiche l'adresse du relais. Elle doit être inscrite dans `docs/relay.js`, `extension/relay.js`, `docs/index.html` et `extension/manifest.json`. `npm test` vérifie qu'elle est la même partout.
+
+Pourquoi pas ntfy.sh : depuis décembre 2026, il [refuse les envois des pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website).
+
 ## Utiliser
 
 1. Clic droit sur un champ mot de passe, puis **Remplir depuis l'iPhone**.
@@ -34,7 +46,7 @@ Le champ se remplit et la fenêtre se ferme. L'identifiant est aussi rempli si s
 
 - `docs/` : page iPhone, publiée par GitHub Pages
   - `protocol.js` : chiffrement et déchiffrement, sans réseau
-  - `relay.js` : envoi et réception par ntfy
+  - `relay.js` : envoi et réception par le relais
   - `app.js` : comportement de la page
 - `extension/` : extension Firefox (Manifest V3)
   - `background.js` : entrée du menu clic droit
@@ -42,6 +54,7 @@ Le champ se remplit et la fenêtre se ferme. L'identifiant est aussi rempli si s
   - `window.js` : fenêtre du QR code, seul endroit où vit la clé privée
   - `protocol.js`, `relay.js` : copies exactes de `docs/`
   - `vendor/` : bibliothèque QR code, avec version et empreinte
+- `relay/` : relais Cloudflare, qui transmet le message chiffré
 - `tests/` : tests automatisés
 
 Aucune dépendance à installer et aucune étape de build. Pour lancer les tests (Node.js 22 ou plus récent) :
@@ -66,7 +79,7 @@ npm test
 | `activeTab` | Accéder à l'onglet, seulement après ton clic. Remplace un accès permanent à tous les sites. |
 | `scripting` | Exécuter `field.js` dans cet onglet pour remplir le champ. |
 
-L'extension ne peut se connecter qu'à `ntfy.sh`.
+L'extension ne peut se connecter qu'au relais.
 
 ## Quand le remplissage est refusé
 
@@ -80,7 +93,8 @@ L'extension ne peut se connecter qu'à `ntfy.sh`.
 
 | Qui | Ce qu'il peut faire |
 |---|---|
-| Le relais ntfy, Google (ntfy peut lui transmettre le message chiffré pour ses notifications), ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant aléatoire et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
+| Le relais, Cloudflare, ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant aléatoire et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
+| Un inconnu qui connaît l'adresse du relais | Épuiser le quota gratuit et rendre le service indisponible pour la journée. Rien lire. |
 | Quelqu'un qui photographie le QR code | Voir le site, faire échouer la session ou envoyer un faux mot de passe. Pas lire le tien. |
 | Quelqu'un qui pirate le compte GitHub du projet | **Tout lire**, en modifiant la page iPhone. D'où la double authentification et la protection de la branche publiée. |
 | Un site qui affiche son propre QR code scanpass | **Recevoir le mot de passe** si tu le scannes. Le site affiché par la page vient du QR code et ne prouve rien. |
@@ -92,4 +106,4 @@ L'extension ne peut se connecter qu'à `ntfy.sh`.
 - L'iPhone voit la page scanpass, pas le vrai site : il ne peut pas vérifier à ta place que le compte choisi correspond.
 - Le site rempli voit le mot de passe, comme avec une saisie au clavier.
 - JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
-- ntfy.sh est un service gratuit sans garantie : il limite le nombre de messages par adresse IP et peut en bloquer certains.
+- Le relais dépend de l'offre gratuite de Cloudflare et accepte 20 demandes par minute et par adresse IP.

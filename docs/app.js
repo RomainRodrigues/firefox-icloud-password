@@ -63,8 +63,8 @@ form.addEventListener("submit", async (event) => {
   try {
     await publish(current.topic, await seal(current, credentials));
     $("status").textContent = "Envoyé. Regarde ton PC, tu peux fermer cette page.";
-  } catch {
-    $("status").textContent = "Échec de l'envoi. Affiche un nouveau QR code sur le PC.";
+  } catch (error) {
+    $("status").textContent = `Échec de l'envoi : ${error.message}. Affiche un nouveau QR code sur le PC.`;
   }
 });
 
