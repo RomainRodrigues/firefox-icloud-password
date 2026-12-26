@@ -2,7 +2,7 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : étape 3 sur 5.** Le relais doit encore être mis en ligne et son adresse inscrite dans le code. La relecture de sécurité n'est pas faite : n'utilise que des comptes sans importance.
+> **État : étape 3 sur 5.** Le parcours complet reste à valider avec un vrai iPhone. La relecture de sécurité n'est pas faite : n'utilise que des comptes sans importance.
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -30,7 +30,7 @@ Il faut un compte Cloudflare gratuit et Node.js 22.19 ou plus récent. Depuis le
 npx wrangler@4.177.0 deploy
 ```
 
-La commande affiche l'adresse du relais. Elle doit être inscrite dans `docs/relay.js`, `extension/relay.js`, `docs/index.html` et `extension/manifest.json`. `npm test` vérifie qu'elle est la même partout.
+Le relais répond sur `scanpass.romrd.fr`, un domaine géré par le même compte Cloudflare. Pour utiliser une autre adresse, la changer dans `relay/wrangler.toml`, `docs/relay.js`, `extension/relay.js`, `docs/index.html` et `extension/manifest.json`. `npm test` vérifie qu'elle est la même partout.
 
 Pourquoi pas ntfy.sh : depuis décembre 2026, il [refuse les envois des pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website).
 

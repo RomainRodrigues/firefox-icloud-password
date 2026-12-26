@@ -1,7 +1,9 @@
 name = "scanpass-relay"
 main = "worker.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
+# Seule adresse publique du relais. Le domaine doit être géré par Cloudflare.
+routes = [{ pattern = "scanpass.romrd.fr", custom_domain = true }]
+workers_dev = false
 preview_urls = false
 
 # Aucun journal.

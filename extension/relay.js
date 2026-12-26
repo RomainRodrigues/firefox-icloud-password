@@ -3,7 +3,7 @@
 
 // Cette adresse figure aussi dans la CSP de docs/index.html et de
 // extension/manifest.json ; `npm test` vérifie qu'elles concordent.
-export const RELAY = "https://scanpass-relay.a-configurer.workers.dev";
+export const RELAY = "https://scanpass.romrd.fr";
 
 const REASONS = {
   404: "le PC n'attend plus",

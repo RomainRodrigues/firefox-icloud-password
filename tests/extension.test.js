@@ -16,6 +16,7 @@ test("l'iPhone et l'extension utilisent exactement le même code", () => {
 test("l'adresse du relais est la même partout", () => {
   const { host } = new URL(RELAY);
   assert.match(read("docs/index.html").toString(), new RegExp(`connect-src https://${host};`));
+  assert.ok(read("relay/wrangler.toml").toString().includes(`pattern = "${host}"`));
   assert.match(manifest.content_security_policy.extension_pages, new RegExp(`connect-src wss://${host};`));
 });
 
