@@ -3,11 +3,13 @@
 const RELAY = "https://ntfy.sh";
 
 // Côté iPhone : envoie un message.
-// cache=no    : ntfy ne le garde pas sur son disque.
-// firebase=no : ntfy ne le transmet pas aux serveurs de Google.
+// Cache: no : ntfy ne garde pas le message sur son disque.
+// L'option « Firebase: no » (ne pas passer par Google) n'est pas utilisée :
+// combinée à « Cache: no », ntfy.sh répond 403 (constaté en décembre 2026).
 export async function publish(topic, message, relay = RELAY) {
-  const response = await fetch(`${relay}/${topic}?cache=no&firebase=no`, {
+  const response = await fetch(`${relay}/${topic}`, {
     method: "POST",
+    headers: { Cache: "no" },
     body: message,
     credentials: "omit",
     referrerPolicy: "no-referrer",

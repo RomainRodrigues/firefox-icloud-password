@@ -7,7 +7,7 @@ Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Test d'AutoFill sur l'iPhone | validé |
-| 2 | Chiffrement et relais, avec tests | fait |
+| 2 | Chiffrement et relais, avec tests | fait, envoi réel par ntfy.sh à valider |
 | 3 | Extension Firefox | à faire |
 | 4 | Relecture de sécurité et signature Mozilla | à faire |
 | 5 | Passkeys (étude séparée) | à faire |
@@ -38,7 +38,7 @@ npm test
 
 | Qui | Ce qu'il peut faire |
 |---|---|
-| Le relais ntfy, ou un espion du réseau | Voir l'adresse IP, l'heure et un identifiant aléatoire, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
+| Le relais ntfy, Google (ntfy peut lui transmettre le message chiffré pour ses notifications), ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant aléatoire et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
 | Quelqu'un qui photographie le QR code | Voir le site, faire échouer la session ou envoyer un faux mot de passe. Pas lire le tien. |
 | Quelqu'un qui pirate le compte GitHub du projet | **Tout lire**, en modifiant la page iPhone. D'où la double authentification et la protection de la branche publiée. |
 | Un site qui affiche son propre QR code scanpass | **Recevoir le mot de passe** si tu le scannes. Le site affiché par la page vient du QR code et ne prouve rien. |
@@ -50,4 +50,4 @@ npm test
 - L'iPhone voit la page scanpass, pas le vrai site : il ne peut pas vérifier à ta place que le compte choisi correspond.
 - Le site rempli voit le mot de passe, comme avec une saisie au clavier.
 - JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
-- ntfy.sh est un service gratuit sans garantie de disponibilité.
+- ntfy.sh est un service gratuit sans garantie : il limite le nombre de messages par adresse IP et peut en bloquer certains. L'envoi réel par ntfy.sh n'est pas encore validé.

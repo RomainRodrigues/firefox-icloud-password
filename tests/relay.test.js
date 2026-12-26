@@ -55,11 +55,12 @@ test("une session déjà annulée n'écoute pas", async () => {
   assert.equal(socket.closed, true);
 });
 
-test("l'envoi demande à ntfy de ne rien garder, sans cookie ni référent", async (t) => {
+test("l'envoi demande à ntfy de ne pas garder le message, sans cookie ni référent", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response("{}"));
   await publish("sujet", "chiffré");
   const [url, options] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, "https://ntfy.sh/sujet?cache=no&firebase=no");
+  assert.equal(url, "https://ntfy.sh/sujet");
+  assert.deepEqual(options.headers, { Cache: "no" });
   assert.equal(options.method, "POST");
   assert.equal(options.body, "chiffré");
   assert.equal(options.credentials, "omit");
