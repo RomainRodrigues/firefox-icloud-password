@@ -103,8 +103,13 @@ async function run(params) {
 }
 
 const params = new URLSearchParams(location.search);
+// Retire le site et le jeton de l'adresse de la fenêtre.
+history.replaceState(null, "", location.pathname);
+
 if (params.has("error")) {
   $("status").textContent = ERRORS[params.get("error")] ?? ERRORS.access;
+} else if (!params.has("origin")) {
+  $("status").textContent = "Session terminée. Refais un clic droit sur le champ.";
 } else {
   try {
     await run(params);

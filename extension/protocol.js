@@ -71,8 +71,9 @@ function importPublicKey(bytes) {
 }
 
 async function deriveKey({ privateKey, peerKey, sessionId, receiverBytes, senderBytes, origin, usage }) {
-  const secret = await crypto.subtle.deriveBits({ name: "ECDH", public: peerKey }, privateKey, 256);
+  const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peerKey }, privateKey, 256));
   const material = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
+  secret.fill(0);
   const info = concat(encoder.encode("scanpass v1\0"), receiverBytes, senderBytes, encoder.encode(origin));
   return crypto.subtle.deriveKey(
     { name: "HKDF", hash: "SHA-256", salt: sessionId, info },
@@ -142,8 +143,12 @@ export async function createSession(origin) {
         sessionId, receiverBytes, senderBytes, origin,
         usage: "decrypt",
       });
-      const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, bytes.subarray(HEADER_BYTES));
-      return unpack(new Uint8Array(plaintext));
+      const plaintext = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, bytes.subarray(HEADER_BYTES)));
+      try {
+        return unpack(plaintext);
+      } finally {
+        plaintext.fill(0);
+      }
     },
   };
 }

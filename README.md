@@ -2,14 +2,14 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : étape 3 sur 5.** Le parcours complet reste à valider avec un vrai iPhone. La relecture de sécurité n'est pas faite : n'utilise que des comptes sans importance.
+> **État : étape 4 sur 5.** Le parcours complet marche avec un vrai iPhone. La relecture de sécurité est faite par l'auteur du code, pas par un expert indépendant. L'extension n'est pas encore signée.
 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Test d'AutoFill sur l'iPhone | validé |
 | 2 | Chiffrement et relais, avec tests | fait |
-| 3 | Extension Firefox | faite, à valider avec l'iPhone |
-| 4 | Relecture de sécurité et signature Mozilla | à faire |
+| 3 | Extension Firefox | validée |
+| 4 | Relecture de sécurité et signature Mozilla | relecture faite, signature à faire |
 | 5 | Passkeys (étude séparée) | à faire |
 
 ## Installer (temporairement)
@@ -20,7 +20,19 @@ Firefox 140 ou plus récent.
 2. Ouvrir `about:debugging#/runtime/this-firefox` dans Firefox.
 3. Cliquer sur « Charger un module complémentaire temporaire » et choisir `extension/manifest.json`.
 
-Firefox retire l'extension à sa fermeture. L'installation permanente demande une signature Mozilla (étape 4).
+Firefox retire l'extension à sa fermeture. L'installation permanente demande une signature Mozilla.
+
+## Faire signer l'extension (non listée)
+
+« Non listée » veut dire signée par Mozilla, mais absente du catalogue public.
+
+1. Augmenter `version` dans `extension/manifest.json` : Mozilla refuse deux envois avec le même numéro.
+2. Créer l'archive : `cd extension && zip -r ../scanpass.zip .`
+3. Se connecter sur <https://addons.mozilla.org/developers/>, cliquer sur « Submit a New Add-on », puis choisir **On your own**.
+4. Envoyer `scanpass.zip`. Le code n'est pas minifié : pas de code source à fournir en plus.
+5. À la réception de l'e-mail de Mozilla, télécharger le fichier `.xpi` signé et l'ouvrir avec Firefox.
+
+Il n'y a pas de mise à jour automatique : chaque nouvelle version doit être signée et installée à la main.
 
 ## Mettre le relais en ligne
 
@@ -93,10 +105,10 @@ L'extension ne peut se connecter qu'au relais.
 
 | Qui | Ce qu'il peut faire |
 |---|---|
-| Le relais, Cloudflare, ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant aléatoire et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
+| Le relais, Cloudflare, ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant de session, l'identifiant de cette installation de l'extension (Firefox l'envoie à chaque connexion) et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
 | Un inconnu qui connaît l'adresse du relais | Épuiser le quota gratuit et rendre le service indisponible pour la journée. Rien lire. |
 | Quelqu'un qui photographie le QR code | Voir le site, faire échouer la session ou envoyer un faux mot de passe. Pas lire le tien. |
-| Quelqu'un qui pirate le compte GitHub du projet | **Tout lire**, en modifiant la page iPhone. D'où la double authentification et la protection de la branche publiée. |
+| Quelqu'un qui pirate le compte GitHub du projet | **Tout lire**, en modifiant la page iPhone. Toute modification de la branche publiée est en ligne en quelques minutes. D'où la double authentification et la protection de cette branche. |
 | Un site qui affiche son propre QR code scanpass | **Recevoir le mot de passe** si tu le scannes. Le site affiché par la page vient du QR code et ne prouve rien. |
 
 **Règle à suivre : ne scanne que le QR code affiché dans la fenêtre de l'extension.**
@@ -105,5 +117,7 @@ L'extension ne peut se connecter qu'au relais.
 
 - L'iPhone voit la page scanpass, pas le vrai site : il ne peut pas vérifier à ta place que le compte choisi correspond.
 - Le site rempli voit le mot de passe, comme avec une saisie au clavier.
+- Le site visité peut rester dans l'historique de Safari, car il figure dans l'adresse du QR code. Le mot de passe n'y est jamais.
+- La page iPhone partage son origine avec tous les autres sites GitHub Pages du même compte : ne publier que des projets de confiance sur ce compte.
 - JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
 - Le relais dépend de l'offre gratuite de Cloudflare et accepte 20 demandes par minute et par adresse IP.

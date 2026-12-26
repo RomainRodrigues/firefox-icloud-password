@@ -36,5 +36,7 @@ browser.menus.onClicked.addListener(async (info, tab) => {
     width: 420,
     height: 680,
     allowScriptsToClose: true,
+    // Reste en navigation privée si l'onglet l'est.
+    incognito: tab.incognito,
   });
 });
