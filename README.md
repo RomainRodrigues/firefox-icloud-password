@@ -2,7 +2,7 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : bloqué à l'étape 3 sur 5.** L'extension fonctionne, mais ntfy.sh refuse les messages de la page iPhone (403). Le moyen de transport doit être remplacé : le projet n'est pas encore utilisable.
+> **État : bloqué à l'étape 3 sur 5.** L'extension fonctionne, mais depuis décembre 2026 ntfy.sh [refuse les envois faits par les pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website), donc ceux de la page iPhone. Le moyen de transport doit être remplacé : le projet n'est pas encore utilisable.
 
 | Étape | Contenu | État |
 |---|---|---|
