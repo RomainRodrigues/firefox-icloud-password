@@ -2,25 +2,27 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : étape 4 sur 5.** Le parcours complet marche avec un vrai iPhone. La relecture de sécurité est faite par l'auteur du code, pas par un expert indépendant. L'extension n'est pas encore signée.
+> **État : étape 5 sur 5 en cours.** La version 0.2.0 est signée par Mozilla. La relecture de sécurité est faite par l'auteur du code, pas par un expert indépendant.
 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Test d'AutoFill sur l'iPhone | validé |
 | 2 | Chiffrement et relais, avec tests | fait |
 | 3 | Extension Firefox | validée |
-| 4 | Relecture de sécurité et signature Mozilla | relecture faite, signature à faire |
-| 5 | Passkeys (étude séparée) | à faire |
+| 4 | Relecture de sécurité et signature Mozilla | fait (0.2.0 signée) |
+| 5 | Passkeys (avec FoxKey, projet séparé) | code relu, essai à faire |
 
-## Installer (temporairement)
+## Installer
 
-Firefox 140 ou plus récent.
+Firefox 140 ou plus récent. Ouvrir le fichier `.xpi` signé par Mozilla avec Firefox, ou passer par `about:addons` → roue dentée → « Installer un module depuis un fichier… ».
+
+Pour essayer une modification du code sans la faire signer :
 
 1. Récupérer le code sur le PC.
 2. Ouvrir `about:debugging#/runtime/this-firefox` dans Firefox.
 3. Cliquer sur « Charger un module complémentaire temporaire » et choisir `extension/manifest.json`.
 
-Firefox retire l'extension à sa fermeture. L'installation permanente demande une signature Mozilla.
+Firefox retire cette version temporaire à sa fermeture.
 
 ## Faire signer l'extension (non listée)
 
@@ -124,3 +126,15 @@ L'extension ne peut se connecter qu'au relais.
 - Le site visité peut rester dans l'historique de Safari, car il figure dans l'adresse du QR code. Le mot de passe n'y est jamais.
 - JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
 - Le relais dépend de l'offre gratuite de Cloudflare et accepte 20 demandes par minute et par adresse IP.
+
+## Passkeys
+
+scanpass ne gère pas les passkeys : une passkey est liée au vrai site et ne peut pas passer par une page web intermédiaire. Pour cela, il existe [FoxKey](https://github.com/Kawi16/FoxKey), un projet indépendant, limité à Linux, qui demande le Bluetooth.
+
+La version 0.3.1 a été relue le 26 décembre 2026, sans expert indépendant :
+
+- Aucun code malveillant ni envoi de données caché trouvé.
+- Le programme Bluetooth publié est identique au bit près à une recompilation du code source (Go 1.22.2-2ubuntu0.5). Archive `foxkey-bridge-0.3.1.tar.gz`, SHA-256 : `23f2c53bec0499d67cf728d3a0dc8ffabcd78613296ddb7add9ed22225488911`.
+- L'extension publiée par Mozilla contient le même code que le dépôt.
+
+Risque principal : FoxKey s'exécute sur tous les sites HTTPS. Une mise à jour piégée pourrait donc lire les pages et les mots de passe saisis. **Désactiver ses mises à jour automatiques** dans `about:addons`, et relire chaque nouvelle version avant de l'installer.
