@@ -1,0 +1,32 @@
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font: 1rem/1.5 system-ui, sans-serif;
+  text-align: center;
+}
+
+main { padding: 1.25rem; }
+p { margin: 0 0 1rem; }
+
+#site strong {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  padding: .75rem 1rem;
+  border: 1px solid #b7791f;
+  border-radius: .5rem;
+}
+
+#qr {
+  width: 100%;
+  max-width: 340px;
+  margin-bottom: 1rem;
+  image-rendering: pixelated;
+}
+
+#status { font-weight: 600; }

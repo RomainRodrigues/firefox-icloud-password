@@ -2,15 +2,33 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : étape 2 sur 5.** La page iPhone, le chiffrement et le relais existent. L'extension n'existe pas encore : le projet n'est pas utilisable.
+> **État : étape 3 sur 5.** L'extension fonctionne en installation temporaire. La relecture de sécurité n'est pas faite : ne l'utilise qu'avec des comptes sans importance.
 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Test d'AutoFill sur l'iPhone | validé |
-| 2 | Chiffrement et relais, avec tests | fait, envoi réel par ntfy.sh à valider |
-| 3 | Extension Firefox | à faire |
+| 2 | Chiffrement et relais, avec tests | fait |
+| 3 | Extension Firefox | fait, à valider avec l'iPhone |
 | 4 | Relecture de sécurité et signature Mozilla | à faire |
 | 5 | Passkeys (étude séparée) | à faire |
+
+## Installer (temporairement)
+
+Firefox 140 ou plus récent.
+
+1. Récupérer le code sur le PC.
+2. Ouvrir `about:debugging#/runtime/this-firefox` dans Firefox.
+3. Cliquer sur « Charger un module complémentaire temporaire » et choisir `extension/manifest.json`.
+
+Firefox retire l'extension à sa fermeture. L'installation permanente demande une signature Mozilla (étape 4).
+
+## Utiliser
+
+1. Clic droit sur un champ mot de passe, puis **Remplir depuis l'iPhone**.
+2. Vérifier le site affiché et scanner le QR code avec l'appareil photo.
+3. Sur l'iPhone, vérifier le site, choisir le compte avec l'icône clé, puis toucher **Chiffrer et envoyer**.
+
+Le champ se remplit et la fenêtre se ferme. L'identifiant est aussi rempli si son champ est vide et dans le même formulaire.
 
 ## Fichiers
 
@@ -18,9 +36,15 @@ Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on 
   - `protocol.js` : chiffrement et déchiffrement, sans réseau
   - `relay.js` : envoi et réception par ntfy
   - `app.js` : comportement de la page
+- `extension/` : extension Firefox (Manifest V3)
+  - `background.js` : entrée du menu clic droit
+  - `field.js` : vérifie puis remplit le champ, dans la page
+  - `window.js` : fenêtre du QR code, seul endroit où vit la clé privée
+  - `protocol.js`, `relay.js` : copies exactes de `docs/`
+  - `vendor/` : bibliothèque QR code, avec version et empreinte
 - `tests/` : tests automatisés
 
-Aucune dépendance et aucune étape de build. Pour lancer les tests (Node.js 22 ou plus récent) :
+Aucune dépendance à installer et aucune étape de build. Pour lancer les tests (Node.js 22 ou plus récent) :
 
 ```bash
 npm test
@@ -33,6 +57,24 @@ npm test
 3. L'iPhone chiffre avec AES-256-GCM. La clé dépend de la session, des deux clés publiques et du site : un message détourné est indéchiffrable.
 4. Le message a toujours la même taille, donc la longueur du mot de passe ne se devine pas.
 5. La session expire après 120 secondes et n'accepte qu'un seul message, même invalide.
+
+## Permissions de l'extension
+
+| Permission | Pourquoi |
+|---|---|
+| `menus` | Ajouter l'entrée au menu du clic droit et retrouver le champ cliqué. |
+| `activeTab` | Accéder à l'onglet, seulement après ton clic. Remplace un accès permanent à tous les sites. |
+| `scripting` | Exécuter `field.js` dans cet onglet pour remplir le champ. |
+
+L'extension ne peut se connecter qu'à `ntfy.sh`.
+
+## Quand le remplissage est refusé
+
+- Site sans HTTPS.
+- Champ d'un autre site intégré dans la page.
+- Page rechargée, quittée ou fermée pendant l'attente.
+- Champ disparu, désactivé ou qui n'est plus un champ mot de passe.
+- Message invalide ou délai dépassé.
 
 ## Modèle de menace
 
@@ -50,4 +92,4 @@ npm test
 - L'iPhone voit la page scanpass, pas le vrai site : il ne peut pas vérifier à ta place que le compte choisi correspond.
 - Le site rempli voit le mot de passe, comme avec une saisie au clavier.
 - JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
-- ntfy.sh est un service gratuit sans garantie : il limite le nombre de messages par adresse IP et peut en bloquer certains. L'envoi réel par ntfy.sh n'est pas encore validé.
+- ntfy.sh est un service gratuit sans garantie : il limite le nombre de messages par adresse IP et peut en bloquer certains.
