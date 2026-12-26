@@ -13,7 +13,6 @@ main {
 }
 
 h1 { margin: 0 0 1rem; font-size: 1.75rem; }
-h2 { margin: 0 0 .5rem; font-size: 1.25rem; }
 
 .notice {
   padding: .75rem 1rem;
@@ -44,13 +43,9 @@ button {
   font-weight: 600;
 }
 
-button:disabled { opacity: .5; }
-
-section {
-  margin-top: 1.5rem;
-  padding: 1rem;
-  border: 1px solid #808080;
-  border-radius: .5rem;
+.site strong {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
-
-section p { margin: .25rem 0; }
