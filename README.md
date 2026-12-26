@@ -2,13 +2,13 @@
 
 Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
 
-> **État : étape 3 sur 5.** L'extension fonctionne en installation temporaire. La relecture de sécurité n'est pas faite : ne l'utilise qu'avec des comptes sans importance.
+> **État : bloqué à l'étape 3 sur 5.** L'extension fonctionne, mais ntfy.sh refuse les messages de la page iPhone (403). Le moyen de transport doit être remplacé : le projet n'est pas encore utilisable.
 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Test d'AutoFill sur l'iPhone | validé |
-| 2 | Chiffrement et relais, avec tests | fait |
-| 3 | Extension Firefox | fait, à valider avec l'iPhone |
+| 2 | Chiffrement et relais, avec tests | chiffrement fait, relais à remplacer |
+| 3 | Extension Firefox | faite, en attente du nouveau transport |
 | 4 | Relecture de sécurité et signature Mozilla | à faire |
 | 5 | Passkeys (étude séparée) | à faire |
 
