@@ -1,140 +1,173 @@
 # scanpass
 
-Extension Firefox pour remplir les mots de passe sur Linux depuis l'iPhone : on scanne un QR code, on choisit le compte, et le mot de passe arrive chiffré de bout en bout sur le PC.
+Extension Firefox qui remplit un mot de passe sur un PC Linux depuis un iPhone : on scanne un QR code, on choisit le compte avec AutoFill, et le mot de passe arrive chiffré de bout en bout.
 
-> **État : étape 5 sur 5 en cours.** La version 0.2.0 est signée par Mozilla. La relecture de sécurité est faite par l'auteur du code, pas par un expert indépendant.
+> **Projet de test et de découverte, terminé et non maintenu.** Il a servi à explorer AutoFill, la cryptographie du navigateur, les extensions Firefox et Cloudflare Workers. Le service en ligne (`scanpass.romrd.fr`) est voué à être arrêté : sans lui, l'extension ne peut plus rien recevoir. Le code reste ici comme référence, pas comme un outil à utiliser au quotidien.
 
-| Étape | Contenu | État |
+## Le problème de départ
+
+Les mots de passe iCloud ne sont pas accessibles depuis Firefox sous Linux. L'iPhone, lui, sait les remplir dans n'importe quelle page web. L'idée : ouvrir une page sur l'iPhone, y laisser AutoFill remplir le mot de passe, puis l'envoyer au PC sans que personne entre les deux puisse le lire.
+
+## Vue d'ensemble
+
+Trois morceaux :
+
+- **l'extension**, sur le PC : affiche le QR code, déchiffre et remplit le champ ;
+- **la page web**, sur l'iPhone : reçoit le mot de passe d'AutoFill et le chiffre ;
+- **le relais**, chez Cloudflare : transmet le message chiffré, sans pouvoir le lire.
+
+```text
+ PC (extension)                  Relais (Cloudflare)            iPhone (page web)
+      |                                  |                             |
+ 1. clic droit sur le champ              |                             |
+ 2. crée des clés jetables               |                             |
+      |--- 3. WebSocket : attend ------->|                             |
+      |                                  |                             |
+      |=== 4. QR code : clé publique, session, site (par la caméra) ==>|
+      |                                  |                             |
+      |                                  |          5. AutoFill, puis chiffrement
+      |                                  |<-- 6. POST : message chiffré|
+      |<-- 7. message chiffré -----------|                             |
+ 8. déchiffre et remplit                 |                             |
+```
+
+## Le parcours en détail
+
+1. **Clic droit.** `background.js` ajoute « Remplir depuis l'iPhone » au menu des champs mot de passe. Le clic donne accès à cet onglet seulement (`activeTab`).
+2. **Vérification du champ.** `prepareField` (`field.js`) est exécutée dans la page. Elle refuse un site sans HTTPS ou un champ intégré par un autre site, puis garde une référence au champ cliqué. Si la page change, cette référence disparaît avec elle : impossible de remplir un autre site par erreur.
+3. **Création de la session.** `window.js` ouvre une petite fenêtre, se relie à la page avec un jeton aléatoire, crée une paire de clés et un identifiant de session, puis ouvre un WebSocket vers le relais.
+4. **QR code.** Il n'apparaît qu'une fois l'écoute active. Les données sont placées après le `#` de l'adresse, une partie que le navigateur n'envoie jamais au serveur.
+5. **Page iPhone.** `app.js` efface aussitôt ces données de l'adresse, vérifie leur format et affiche le site et le formulaire. L'utilisateur choisit le compte avec AutoFill.
+6. **Envoi.** La page chiffre les identifiants, vide les champs et envoie le message au relais.
+7. **Transmission.** Le relais passe le message au PC et ferme la session.
+8. **Remplissage.** La fenêtre déchiffre et transmet les identifiants à la page. `field.js` revérifie le champ et le remplit en déclenchant les événements `input` et `change`, pour que les sites modernes voient la saisie. L'identifiant est aussi rempli si son champ est vide et dans le même formulaire.
+
+## Le chiffrement
+
+Tout est dans `protocol.js`, avec l'API Web Crypto du navigateur et aucune bibliothèque externe.
+
+| Étape | Technique | Rôle |
 |---|---|---|
-| 1 | Test d'AutoFill sur l'iPhone | validé |
-| 2 | Chiffrement et relais, avec tests | fait |
-| 3 | Extension Firefox | validée |
-| 4 | Relecture de sécurité et signature Mozilla | fait (0.2.0 signée) |
-| 5 | Passkeys (avec FoxKey, projet séparé) | code relu, essai à faire |
+| Secret commun | ECDH P-256, une paire jetable par appareil | Calculer le même secret sans le transmettre |
+| Clé de chiffrement | HKDF-SHA-256 | Lier la clé à la session, aux deux clés publiques et au site |
+| Chiffrement | AES-256-GCM | Cacher le contenu et détecter toute modification |
 
-## Installer
+**Contenu du QR code** : `https://scanpass.romrd.fr/#v=…&k=…&s=…&o=…`
 
-Firefox 140 ou plus récent. Ouvrir le fichier `.xpi` signé par Mozilla avec Firefox, ou passer par `about:addons` → roue dentée → « Installer un module depuis un fichier… ».
+- `v` : version du protocole
+- `k` : clé publique du PC
+- `s` : identifiant de session (16 octets aléatoires)
+- `o` : site à remplir
 
-Pour essayer une modification du code sans la faire signer :
+**Format du message**, 1118 octets, soit 1491 caractères en base64url :
 
-1. Récupérer le code sur le PC.
-2. Ouvrir `about:debugging#/runtime/this-firefox` dans Firefox.
-3. Cliquer sur « Charger un module complémentaire temporaire » et choisir `extension/manifest.json`.
+| Version | Clé publique iPhone | IV | Contenu chiffré | Code d'authentification |
+|---|---|---|---|---|
+| 1 octet | 65 octets | 12 octets | 1024 octets | 16 octets |
 
-Firefox retire cette version temporaire à sa fermeture.
+- La taille est fixe : la longueur du mot de passe ne se devine pas.
+- La clé privée du PC reste en mémoire dans la fenêtre et n'est pas exportable.
+- Une session expire après 120 secondes et n'accepte qu'un seul message, même invalide.
 
-## Faire signer l'extension (non listée)
+## Le relais
 
-« Non listée » veut dire signée par Mozilla, mais absente du catalogue public.
+`relay/worker.js` est un Cloudflare Worker, qui répond à la même adresse que la page iPhone.
 
-1. Augmenter `version` dans `extension/manifest.json` : Mozilla refuse deux envois avec le même numéro.
-2. Créer l'archive : `cd extension && zip -r ../scanpass.zip .`
-3. Se connecter sur <https://addons.mozilla.org/developers/>, cliquer sur « Submit a New Add-on », puis choisir **On your own**.
-4. Envoyer `scanpass.zip`. Le code n'est pas minifié : pas de code source à fournir en plus.
-5. À la réception de l'e-mail de Mozilla, télécharger le fichier `.xpi` signé et l'ouvrir avec Firefox.
+- `GET /<session>` en WebSocket : le PC attend.
+- `POST /<session>` : l'iPhone envoie, le PC reçoit, tout se ferme.
 
-Il n'y a pas de mise à jour automatique : chaque nouvelle version doit être signée et installée à la main.
+Chaque session a son **Durable Object**, un objet unique chez Cloudflare qui permet aux deux connexions de se retrouver. Le relais ne stocke rien et n'écrit aucun journal. Il vérifie l'origine et la taille des messages, et limite chaque adresse IP à environ 20 demandes par minute.
 
-## Mettre en ligne la page et le relais
+La première version utilisait ntfy.sh, abandonné car il [refuse les envois des pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website).
 
-Il faut un compte Cloudflare gratuit et Node.js 22.19 ou plus récent. Depuis le dossier `relay/` :
+## Contenu du dépôt
 
-```bash
-npx wrangler@4.177.0 deploy
+```text
+extension/            Extension Firefox (Manifest V3)
+  manifest.json       Permissions et règles de sécurité
+  background.js       Entrée du menu clic droit
+  field.js            Vérifie puis remplit le champ, dans la page
+  window.html/.css    Fenêtre du QR code
+  window.js           Session, QR code et déchiffrement
+  protocol.js         Copie exacte de page/protocol.js
+  relay.js            Copie exacte de page/relay.js
+  icon.svg            Icône
+  vendor/             Bibliothèque QR code, avec version et empreinte
+page/                 Page iPhone
+  index.html          Formulaire reconnu par AutoFill
+  style.css           Apparence
+  app.js              Comportement de la page
+  protocol.js         Chiffrement et déchiffrement, sans réseau
+  relay.js            Envoi et réception par le relais
+  _headers            En-têtes de sécurité (CSP, HSTS, etc.)
+relay/                Relais Cloudflare
+  worker.js           Code du relais
+  wrangler.toml       Configuration de la mise en ligne
+tests/                Tests automatisés
+  protocol.test.js    Chiffrement, sessions et QR codes invalides
+  relay.test.js       Envoi et réception, avec un faux WebSocket
+  worker.test.js      Règles du relais
+  extension.test.js   Copies identiques, permissions, adresse du relais
+package.json          Commande de test
 ```
 
-La page et le relais répondent sur `scanpass.romrd.fr`, un domaine géré par le même compte Cloudflare. Rien n'est mis en ligne sans cette commande : relire les changements avant de la lancer. Ensuite, `npx wrangler@4.177.0 logout` retire l'accès Cloudflare gardé sur le PC.
-
-Pour utiliser une autre adresse, la changer dans `relay/wrangler.toml`, `relay/worker.js`, `page/relay.js`, `extension/relay.js` et `extension/manifest.json`. `npm test` vérifie qu'elle est la même partout.
-
-Pourquoi pas ntfy.sh : depuis décembre 2026, il [refuse les envois des pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website).
-
-## Utiliser
-
-1. Clic droit sur un champ mot de passe, puis **Remplir depuis l'iPhone**.
-2. Vérifier le site affiché et scanner le QR code avec l'appareil photo.
-3. Sur l'iPhone, vérifier le site, choisir le compte avec l'icône clé, puis toucher **Chiffrer et envoyer**.
-
-Le champ se remplit et la fenêtre se ferme. L'identifiant est aussi rempli si son champ est vide et dans le même formulaire.
-
-## Fichiers
-
-- `page/` : page iPhone, servie par Cloudflare
-  - `_headers` : en-têtes de sécurité (CSP, etc.)
-  - `protocol.js` : chiffrement et déchiffrement, sans réseau
-  - `relay.js` : envoi et réception par le relais
-  - `app.js` : comportement de la page
-- `extension/` : extension Firefox (Manifest V3)
-  - `background.js` : entrée du menu clic droit
-  - `field.js` : vérifie puis remplit le champ, dans la page
-  - `window.js` : fenêtre du QR code, seul endroit où vit la clé privée
-  - `protocol.js`, `relay.js` : copies exactes de `page/`
-  - `vendor/` : bibliothèque QR code, avec version et empreinte
-- `relay/` : relais Cloudflare, qui transmet le message chiffré, et configuration de la mise en ligne
-- `tests/` : tests automatisés
-
-Aucune dépendance à installer et aucune étape de build. Pour lancer les tests (Node.js 22 ou plus récent) :
-
-```bash
-npm test
-```
-
-## Comment le mot de passe est protégé
-
-1. Le PC crée une paire de clés jetable. La clé publique, un identifiant de session aléatoire et le site sont dans le QR code. La clé privée reste en mémoire et n'est pas exportable.
-2. L'iPhone crée aussi une paire jetable. Les deux appareils calculent le même secret sans jamais le transmettre (ECDH P-256, puis HKDF-SHA-256).
-3. L'iPhone chiffre avec AES-256-GCM. La clé dépend de la session, des deux clés publiques et du site : un message détourné est indéchiffrable.
-4. Le message a toujours la même taille, donc la longueur du mot de passe ne se devine pas.
-5. La session expire après 120 secondes et n'accepte qu'un seul message, même invalide.
+`protocol.js` et `relay.js` sont en double, car l'extension et la page sont publiées séparément et sans étape de build. Un test vérifie que les copies sont identiques.
 
 ## Permissions de l'extension
 
 | Permission | Pourquoi |
 |---|---|
-| `menus` | Ajouter l'entrée au menu du clic droit et retrouver le champ cliqué. |
-| `activeTab` | Accéder à l'onglet, seulement après ton clic. Remplace un accès permanent à tous les sites. |
-| `scripting` | Exécuter `field.js` dans cet onglet pour remplir le champ. |
+| `menus` | Ajouter l'entrée au menu et retrouver le champ cliqué |
+| `activeTab` | Accéder à l'onglet, seulement après un clic |
+| `scripting` | Exécuter `field.js` dans cet onglet |
 
 L'extension ne peut se connecter qu'au relais.
 
-## Quand le remplissage est refusé
-
-- Site sans HTTPS.
-- Champ d'un autre site intégré dans la page.
-- Page rechargée, quittée ou fermée pendant l'attente.
-- Champ disparu, désactivé ou qui n'est plus un champ mot de passe.
-- Message invalide ou délai dépassé.
-
-## Modèle de menace
+## Sécurité : ce qui est protégé, et ce qui ne l'est pas
 
 | Qui | Ce qu'il peut faire |
 |---|---|
-| Le relais, ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant de session, l'identifiant de cette installation de l'extension (Firefox l'envoie à chaque connexion) et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
-| Un inconnu qui connaît l'adresse du relais | Épuiser le quota gratuit et rendre le service indisponible pour la journée. Rien lire. |
-| Quelqu'un qui photographie le QR code | Voir le site, faire échouer la session ou envoyer un faux mot de passe. Pas lire le tien. |
-| Cloudflare, ou quelqu'un qui pirate le compte Cloudflare ou le domaine | **Tout lire**, à condition de modifier la page iPhone. Le compte Cloudflare doit avoir la double authentification. |
-| Quelqu'un qui pirate le compte GitHub du projet | Modifier le code du dépôt. Sans effet tant que ce code n'est ni mis en ligne ni installé : relire avant de le faire. |
-| Un site qui affiche son propre QR code scanpass | **Recevoir le mot de passe** si tu le scannes. Le site affiché par la page vient du QR code et ne prouve rien. |
+| Le relais, ou un espion du réseau | Voir l'adresse IP, l'heure, des identifiants techniques et le message chiffré, ou le bloquer. Pas lire le mot de passe ni connaître le site à remplir. |
+| Quelqu'un qui photographie le QR code | Voir le site, faire échouer la session ou envoyer un faux mot de passe. Pas lire le vrai. |
+| Un site qui affiche son propre QR code scanpass | **Recevoir le mot de passe** si on le scanne. |
+| Qui contrôle Cloudflare ou le domaine | **Tout lire**, en modifiant la page iPhone. |
 
-**Règle à suivre : ne scanne que le QR code affiché dans la fenêtre de l'extension.**
+Limites connues, non corrigées :
 
-## Limites
+- **Pas d'association entre le PC et l'iPhone.** La page accepte n'importe quel QR code valide. Signer les QR codes avec une clé connue de l'iPhone réglerait ce point.
+- **Perte de la protection d'AutoFill contre les faux sites.** L'iPhone voit la page scanpass, pas le vrai site.
+- **Relais facile à saturer.** Les connexions en attente consomment le quota gratuit. L'API « Hibernation » de Cloudflare réduirait ce coût.
+- **Limite par adresse IP contournable en IPv6.**
+- **Messages parfois inexacts.** « Rien n'a été rempli » peut s'afficher alors que l'identifiant l'a été, et « Envoyé » ne prouve pas que le PC a reçu le message.
+- **Mémoire.** JavaScript ne garantit pas l'effacement complet d'un mot de passe.
+- **Tests incomplets.** `background.js`, `field.js` et `window.js` n'ont pas de test de comportement automatisé.
 
-- L'iPhone voit la page scanpass, pas le vrai site : il ne peut pas vérifier à ta place que le compte choisi correspond.
-- Le site rempli voit le mot de passe, comme avec une saisie au clavier.
-- Le site visité peut rester dans l'historique de Safari, car il figure dans l'adresse du QR code. Le mot de passe n'y est jamais.
-- JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
-- Le relais dépend de l'offre gratuite de Cloudflare et accepte 20 demandes par minute et par adresse IP.
+Le code a été relu, mais jamais par un expert indépendant.
 
-## Passkeys
+## Lancer les tests
 
-scanpass ne gère pas les passkeys : une passkey est liée au vrai site et ne peut pas passer par une page web intermédiaire. Pour cela, il existe [FoxKey](https://github.com/Kawi16/FoxKey), un projet indépendant, limité à Linux, qui demande le Bluetooth.
+Node.js 22 ou plus récent, sans rien installer :
 
-La version 0.3.1 a été relue le 26 décembre 2026, sans expert indépendant :
+```bash
+npm test
+```
 
-- Aucun code malveillant ni envoi de données caché trouvé.
-- Le programme Bluetooth publié est identique au bit près à une recompilation du code source (Go 1.22.2-2ubuntu0.5). Archive `foxkey-bridge-0.3.1.tar.gz`, SHA-256 : `23f2c53bec0499d67cf728d3a0dc8ffabcd78613296ddb7add9ed22225488911`.
-- L'extension publiée par Mozilla contient le même code que le dépôt.
+## Le faire fonctionner soi-même
 
-Risque principal : FoxKey s'exécute sur tous les sites HTTPS. Une mise à jour piégée pourrait donc lire les pages et les mots de passe saisis. **Désactiver ses mises à jour automatiques** dans `about:addons`, et relire chaque nouvelle version avant de l'installer.
+Il faut un compte Cloudflare, un domaine géré par ce compte et Firefox 140 ou plus récent.
+
+1. Remplacer `scanpass.romrd.fr` par son domaine dans `relay/wrangler.toml`, `relay/worker.js`, `page/relay.js`, `extension/relay.js` et `extension/manifest.json`. L'adapter aussi dans `tests/worker.test.js`.
+2. Lancer `npm test`, qui vérifie que l'adresse est la même partout.
+3. Mettre en ligne la page et le relais :
+
+   ```bash
+   cd relay && npx wrangler@4.177.0 deploy
+   ```
+
+4. Dans Firefox, ouvrir `about:debugging#/runtime/this-firefox`, cliquer sur « Charger un module complémentaire temporaire » et choisir `extension/manifest.json`. Firefox le retire à sa fermeture.
+
+Pour une installation durable, l'extension doit être signée par Mozilla, avec un autre identifiant dans `manifest.json`. La version 0.2.0 l'a été, en mode non listé.
+
+## Et les passkeys ?
+
+scanpass ne les gère pas : une passkey est liée au vrai site et ne peut pas passer par une page intermédiaire. [FoxKey](https://github.com/Kawi16/FoxKey), un projet indépendant pour Linux, utilise le Bluetooth pour cela. Son code (version 0.3.1) a été relu pendant ce projet, sans rien trouver de malveillant, mais il n'a pas été essayé.
