@@ -2,7 +2,7 @@
 
 Extension Firefox qui remplit un mot de passe sur un PC Linux depuis un iPhone : on scanne un QR code, on choisit le compte avec AutoFill, et le mot de passe arrive chiffré de bout en bout.
 
-> **Projet de test et de découverte, terminé et non maintenu.** Il a servi à explorer AutoFill, la cryptographie du navigateur, les extensions Firefox et Cloudflare Workers. Le service en ligne (`scanpass.romrd.fr`) est voué à être arrêté : sans lui, l'extension ne peut plus rien recevoir. Le code reste ici comme référence, pas comme un outil à utiliser au quotidien.
+> **Projet de test et de découverte, terminé et non maintenu.** Il a servi à explorer AutoFill, la cryptographie du navigateur, les extensions Firefox et Cloudflare Workers. Le service en ligne (`scanpass.romrd.fr`) est arrêté depuis fin décembre 2026 : l'extension, même signée, ne fonctionne donc plus telle quelle. Le code reste ici comme référence, pas comme un outil à utiliser au quotidien.
 
 ## Le problème de départ
 
@@ -71,7 +71,7 @@ Tout est dans `protocol.js`, avec l'API Web Crypto du navigateur et aucune bibli
 
 ## Le relais
 
-`relay/worker.js` est un Cloudflare Worker, qui répond à la même adresse que la page iPhone.
+`relay/worker.js` est un Cloudflare Worker, prévu pour répondre à la même adresse que la page iPhone.
 
 - `GET /<session>` en WebSocket : le PC attend.
 - `POST /<session>` : l'iPhone envoie, le PC reçoit, tout se ferme.
