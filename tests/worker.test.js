@@ -3,7 +3,7 @@ import { test } from "node:test";
 import worker, { Session } from "../relay/worker.js";
 
 const TOPIC = "A".repeat(22);
-const PAGE = "https://romainrodrigues.github.io";
+const PAGE = "https://scanpass.romrd.fr";
 const EXTENSION = "moz-extension://abc";
 
 // Remplace Cloudflare : renvoie 299 si la demande atteint la session.

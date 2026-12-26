@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "scanpass",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Remplit un mot de passe choisi sur ton iPhone, chiffré de bout en bout.",
   "icons": { "48": "icon.svg", "96": "icon.svg" },
   "permissions": ["activeTab", "menus", "scripting"],
@@ -11,7 +11,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "scanpass@romainrodrigues.github.io",
+      "id": "scanpass@romrd.fr",
       "strict_min_version": "140.0",
       "data_collection_permissions": { "required": ["none"] }
     }

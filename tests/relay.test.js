@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { RELAY, publish, receiveOne } from "../docs/relay.js";
+import { RELAY, publish, receiveOne } from "../page/relay.js";
 
 const RealWebSocket = globalThis.WebSocket;
 let socket;
@@ -57,7 +57,7 @@ test("une session déjà annulée n'écoute pas", async () => {
   assert.equal(socket.closed, true);
 });
 
-test("l'envoi se fait sans cookie, référent ni en-tête ajouté", async (t) => {
+test("l'envoi se fait sans cookie ni en-tête ajouté", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
   await publish("sujet", "chiffré");
   const [url, options] = fetchMock.mock.calls[0].arguments;
@@ -65,7 +65,7 @@ test("l'envoi se fait sans cookie, référent ni en-tête ajouté", async (t) =>
   assert.equal(options.method, "POST");
   assert.equal(options.body, "chiffré");
   assert.equal(options.credentials, "omit");
-  assert.equal(options.referrerPolicy, "no-referrer");
+  assert.equal(options.referrerPolicy, "same-origin");
   assert.equal(options.redirect, "error");
   assert.equal(options.headers, undefined);
 });

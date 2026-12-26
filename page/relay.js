@@ -1,8 +1,8 @@
 // Transport par le relais scanpass (dossier relay/). Il ne reçoit que des
 // messages déjà chiffrés.
 
-// Cette adresse figure aussi dans la CSP de docs/index.html et de
-// extension/manifest.json ; `npm test` vérifie qu'elles concordent.
+// Cette adresse figure aussi dans relay/ et extension/ ; `npm test` vérifie
+// qu'elle est la même partout.
 export const RELAY = "https://scanpass.romrd.fr";
 
 const REASONS = {
@@ -18,7 +18,7 @@ export async function publish(topic, message) {
       method: "POST",
       body: message,
       credentials: "omit",
-      referrerPolicy: "no-referrer",
+      referrerPolicy: "same-origin",
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(15_000),

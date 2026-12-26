@@ -2,10 +2,8 @@
 // fenêtre la détruit et annule tout.
 
 import { createSession } from "./protocol.js";
-import { receiveOne } from "./relay.js";
+import { RELAY, receiveOne } from "./relay.js";
 import qrcode from "./vendor/qrcode-generator.mjs";
-
-const PAGE_URL = "https://romainrodrigues.github.io/firefox-icloud-password/";
 
 const ERRORS = {
   access: "Accès refusé par Firefox : page protégée, ou champ d'un autre site intégré dans la page.",
@@ -78,7 +76,7 @@ async function run(params) {
     const receiver = receiveOne(session.topic, { signal: controller.signal });
     // Le QR code n'apparaît qu'une fois l'écoute active.
     await orStop(receiver.ready.catch(() => { throw new Error("Connexion au relais impossible."); }));
-    drawQr(`${PAGE_URL}#${session.fragment}`);
+    drawQr(`${RELAY}/#${session.fragment}`);
     $("qr").hidden = false;
     $("status").textContent = "Scanne ce QR code avec l'appareil photo de l'iPhone.";
 

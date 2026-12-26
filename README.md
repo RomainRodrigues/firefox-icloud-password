@@ -34,7 +34,7 @@ Firefox retire l'extension à sa fermeture. L'installation permanente demande un
 
 Il n'y a pas de mise à jour automatique : chaque nouvelle version doit être signée et installée à la main.
 
-## Mettre le relais en ligne
+## Mettre en ligne la page et le relais
 
 Il faut un compte Cloudflare gratuit et Node.js 22.19 ou plus récent. Depuis le dossier `relay/` :
 
@@ -42,7 +42,9 @@ Il faut un compte Cloudflare gratuit et Node.js 22.19 ou plus récent. Depuis le
 npx wrangler@4.177.0 deploy
 ```
 
-Le relais répond sur `scanpass.romrd.fr`, un domaine géré par le même compte Cloudflare. Pour utiliser une autre adresse, la changer dans `relay/wrangler.toml`, `docs/relay.js`, `extension/relay.js`, `docs/index.html` et `extension/manifest.json`. `npm test` vérifie qu'elle est la même partout.
+La page et le relais répondent sur `scanpass.romrd.fr`, un domaine géré par le même compte Cloudflare. Rien n'est mis en ligne sans cette commande : relire les changements avant de la lancer. Ensuite, `npx wrangler@4.177.0 logout` retire l'accès Cloudflare gardé sur le PC.
+
+Pour utiliser une autre adresse, la changer dans `relay/wrangler.toml`, `relay/worker.js`, `page/relay.js`, `extension/relay.js` et `extension/manifest.json`. `npm test` vérifie qu'elle est la même partout.
 
 Pourquoi pas ntfy.sh : depuis décembre 2026, il [refuse les envois des pages web d'autres sites](https://docs.ntfy.sh/publish/#publishing-from-a-website).
 
@@ -56,7 +58,8 @@ Le champ se remplit et la fenêtre se ferme. L'identifiant est aussi rempli si s
 
 ## Fichiers
 
-- `docs/` : page iPhone, publiée par GitHub Pages
+- `page/` : page iPhone, servie par Cloudflare
+  - `_headers` : en-têtes de sécurité (CSP, etc.)
   - `protocol.js` : chiffrement et déchiffrement, sans réseau
   - `relay.js` : envoi et réception par le relais
   - `app.js` : comportement de la page
@@ -64,9 +67,9 @@ Le champ se remplit et la fenêtre se ferme. L'identifiant est aussi rempli si s
   - `background.js` : entrée du menu clic droit
   - `field.js` : vérifie puis remplit le champ, dans la page
   - `window.js` : fenêtre du QR code, seul endroit où vit la clé privée
-  - `protocol.js`, `relay.js` : copies exactes de `docs/`
+  - `protocol.js`, `relay.js` : copies exactes de `page/`
   - `vendor/` : bibliothèque QR code, avec version et empreinte
-- `relay/` : relais Cloudflare, qui transmet le message chiffré
+- `relay/` : relais Cloudflare, qui transmet le message chiffré, et configuration de la mise en ligne
 - `tests/` : tests automatisés
 
 Aucune dépendance à installer et aucune étape de build. Pour lancer les tests (Node.js 22 ou plus récent) :
@@ -105,10 +108,11 @@ L'extension ne peut se connecter qu'au relais.
 
 | Qui | Ce qu'il peut faire |
 |---|---|
-| Le relais, Cloudflare, ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant de session, l'identifiant de cette installation de l'extension (Firefox l'envoie à chaque connexion) et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
+| Le relais, ou un espion du réseau | Voir au plus l'adresse IP, l'heure, un identifiant de session, l'identifiant de cette installation de l'extension (Firefox l'envoie à chaque connexion) et le message chiffré, ou bloquer le message. Pas lire le mot de passe ni connaître le site. |
 | Un inconnu qui connaît l'adresse du relais | Épuiser le quota gratuit et rendre le service indisponible pour la journée. Rien lire. |
 | Quelqu'un qui photographie le QR code | Voir le site, faire échouer la session ou envoyer un faux mot de passe. Pas lire le tien. |
-| Quelqu'un qui pirate le compte GitHub du projet | **Tout lire**, en modifiant la page iPhone. Toute modification de la branche publiée est en ligne en quelques minutes. D'où la double authentification et la protection de cette branche. |
+| Cloudflare, ou quelqu'un qui pirate le compte Cloudflare ou le domaine | **Tout lire**, à condition de modifier la page iPhone. Le compte Cloudflare doit avoir la double authentification. |
+| Quelqu'un qui pirate le compte GitHub du projet | Modifier le code du dépôt. Sans effet tant que ce code n'est ni mis en ligne ni installé : relire avant de le faire. |
 | Un site qui affiche son propre QR code scanpass | **Recevoir le mot de passe** si tu le scannes. Le site affiché par la page vient du QR code et ne prouve rien. |
 
 **Règle à suivre : ne scanne que le QR code affiché dans la fenêtre de l'extension.**
@@ -118,6 +122,5 @@ L'extension ne peut se connecter qu'au relais.
 - L'iPhone voit la page scanpass, pas le vrai site : il ne peut pas vérifier à ta place que le compte choisi correspond.
 - Le site rempli voit le mot de passe, comme avec une saisie au clavier.
 - Le site visité peut rester dans l'historique de Safari, car il figure dans l'adresse du QR code. Le mot de passe n'y est jamais.
-- La page iPhone partage son origine avec tous les autres sites GitHub Pages du même compte : ne publier que des projets de confiance sur ce compte.
 - JavaScript ne garantit pas l'effacement complet d'un mot de passe de la mémoire.
 - Le relais dépend de l'offre gratuite de Cloudflare et accepte 20 demandes par minute et par adresse IP.

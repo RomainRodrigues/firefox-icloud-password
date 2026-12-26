@@ -4,16 +4,14 @@
 //   GET  /<session> (WebSocket) : le PC attend.
 //   POST /<session>             : l'iPhone envoie, le PC reçoit, tout se ferme.
 
-const PAGE_ORIGIN = "https://romainrodrigues.github.io";
+// La page iPhone (dossier page/) est servie à la même adresse que le relais.
+const PAGE_ORIGIN = "https://scanpass.romrd.fr";
 // Tous les messages scanpass ont exactement cette taille (voir protocol.js).
 const MESSAGE_LENGTH = 1491;
 const SESSION_MS = 125_000;
 
 function reply(status) {
-  return new Response(null, {
-    status,
-    headers: { "Access-Control-Allow-Origin": PAGE_ORIGIN, "Cache-Control": "no-store" },
-  });
+  return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export default {

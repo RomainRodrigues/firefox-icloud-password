@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import nodeCrypto from "node:crypto";
 import { test } from "node:test";
-import { SESSION_MS, createSession, parseFragment, seal } from "../docs/protocol.js";
+import { SESSION_MS, createSession, parseFragment, seal } from "../page/protocol.js";
 
 const ORIGIN = "https://exemple.fr";
 const CREDENTIALS = { username: "moi@exemple.fr", password: "p@ss \u{1F511} é\"\\" };
